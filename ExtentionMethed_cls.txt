@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Windows.Forms;
+using System.ComponentModel.DataAnnotations;
+using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+using Control_System;
+
+public static class ExtentionMethed_cls
+{
+
+
+
+    public static string TooStringStarChar(this string x)
+    {
+        if (x.StartsWith("."))
+        {
+            x = "0" + x;
+        }
+        return x;
+    }
+
+    public static int ToInt(this string x)
+    {
+        return Convert.ToInt32(x);
+    }
+    public static string ToDateFormate(this object x)
+    {
+        if (x == null) return "";
+        return Convert.ToDateTime(x).ToString("yyyy-MM-dd");
+    }
+    public static string ToIntString(this object x)
+    {
+        return Convert.ToInt32(x).ToString();
+    }
+
+     public static bool ToBoolean(this object x)
+    {
+        if (x==null)
+        {
+            return false;
+        }
+        return Convert.ToBoolean(x);
+    }
+
+
+    public static int ToInt(this object x)
+    {
+        return Convert.ToInt32(x);
+    }
+    public static string ToCurreny(this object x)
+    {
+        double xs = Convert.ToDouble(x);
+        return Math.Round(xs, 2).ToString("F");
+    } 
+    public static long ToLong(this object x)
+    {
+       
+        return long.Parse( x.ToString());
+    }
+    public static string ToCurreny4(this object x)
+    {
+        if (string.IsNullOrEmpty(x.ToString()))
+        {
+            return "0";
+        }
+        double xs = Convert.ToDouble(x);
+        return (Math.Round(xs, 2)).ToString();
+    }
+
+    public static double ToDouble(this object x)
+    {
+        var dou =Convert.ToString( x);
+        if (string.IsNullOrWhiteSpace(dou))
+        {
+            dou = "0";
+        }
+        double xs = Convert.ToDouble(dou);
+        return xs;
+    }
+
+    //public static bool IsNull(this string x)
+    //{
+    //    return string.IsNullOrWhiteSpace(x);
+    //}
+    public static bool IsNotNull(this string x)
+    {
+        return !string.IsNullOrWhiteSpace(x);
+    }
+
+     public static DataGridViewCell Get(this DataGridViewColumn x,int Row =-1)
+    {
+        if (Row == -1) return x.DataGridView.CurrentRow.Cells[x.Name];
+        else return x.DataGridView.Rows[Row].Cells[x.Name];
+
+    }
+
+    public static string GetDisplayName(this Enum enumValue)
+    {
+  
+        var c = enumValue.GetType().GetMember(enumValue.ToString()).First();
+        return c.GetCustomAttributes<EnumAttrubiutes>() != null ? c.GetCustomAttributes<EnumAttrubiutes>().First().Dispaly : c.Name;
+      
+    }
+
+
+}
+

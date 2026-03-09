@@ -1,0 +1,128 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Windows.Forms;
+
+public class ERB_Setting
+{
+    public static void UseNamberOnly(KeyPressEventArgs e)
+    {
+        if (!char.IsDigit(e.KeyChar) && e.KeyChar != 8 && e.KeyChar != Convert.ToChar("."))
+        {
+            e.Handled = true;
+        }
+
+    }
+
+   
+
+
+    public static void SettingToolStrip(ToolStrip too)
+    {
+       // too.BackColor = Color.FromArgb(203, 210, 239);
+    }
+
+    public static void ChangeButton(Control control)
+    {
+        foreach (Control item in control.Controls)
+        {
+
+            if (item is Button || item is TextBox  )
+            {
+                item.BackColor = Color.White;
+                item.ForeColor =  SystemColors.HotTrack;
+             
+                //Color.FromArgb(39, 152, 230);
+                item.Font = new Font("Cairo", 10);
+
+            }
+
+           if (item is Label)
+            {
+
+                item.ForeColor = SystemColors.HotTrack;//  Color.FromArgb(39, 152, 230);
+                item.Font = new Font("Cairo", 10);
+
+            }
+           //if (item is RadioButton || item is CheckBox )
+            {
+
+               // item.ForeColor = Color.Black;//  Color.FromArgb(39, 152, 230);
+               // item.Font = new Font("Arial",9); 
+                
+                // هنا بيضمن حتى لو كومبوكس في الشاشة ينفذ عليها التغيرات 
+            }
+            if (item.HasChildren)
+            {
+                ChangeButton(item);
+            }
+        }
+
+    }
+    public static void SettingForm(Form frm, Boolean maxFrm = false)
+    {
+
+
+
+        //frm.BackColor = Color.FromArgb(223, 235, 247); //Color.FromArgb(248, 241, 241);
+        frm.FormBorderStyle = FormBorderStyle.FixedSingle;
+        frm.StartPosition = FormStartPosition.CenterScreen;
+        if (maxFrm == true)
+        {
+            frm.MaximizeBox = true;
+        }
+        else
+        {
+            frm.MaximizeBox = false;
+        }
+
+        //foreach (Control item in frm.Controls)
+        //{
+
+        //    if (item is System.Windows.Forms.Button)
+        //    {
+        //        ((System.Windows.Forms.Button)item).BackColor = Color.FromArgb(39, 152, 212);
+        //        ((System.Windows.Forms.Button)item).ForeColor = Color.White;
+        //    }
+
+
+        //}
+
+    }
+
+    public static void SettingDGV(DataGridView dgv)
+    {
+        //dgv.AlternatingRowsDefaultCellStyle.BackColor = Color.FloralWhite;
+        //الديغولت
+
+        dgv.DefaultCellStyle.BackColor = Color.FromArgb(223, 235, 247);
+        dgv.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        dgv.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+
+        // عند الاختيار
+        dgv.RowsDefaultCellStyle.SelectionBackColor = Color.FromArgb(93, 190, 250);   //FromArgb(185, 209, 234);
+        dgv.RowsDefaultCellStyle.SelectionForeColor = Color.White;
+
+        // الخلفية
+        dgv.BackgroundColor = Color.FromArgb(231, 230, 225);// Color.FromArgb(223, 235, 247);
+
+        // header
+        dgv.ColumnHeadersDefaultCellStyle.BackColor = Color.DodgerBlue;   // Color.FromArgb(83, 119, 145);
+        dgv.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+        dgv.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+        dgv.GridColor = Color.Black;
+        dgv.ColumnHeadersHeight = 28;
+        //
+        dgv.RowTemplate.Height = 27;
+        // dgv.RowTemplate.DefaultCellStyle.Font = KisaraSystem.Properties.Settings.Default.Font;
+
+    }
+
+
+
+
+}
+

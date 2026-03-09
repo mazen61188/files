@@ -1,0 +1,279 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using System.Text;
+
+namespace Control_System.BL.Account
+{
+    class Account_cls : DataAccessLayer
+    {
+        //MaxID
+        //public String MaxID_Accounts()
+        //{
+        //    return Execute_SQL("select ISNULL (MAX(AccountID)+1,1) from Accounts", CommandType.Text);
+        //}
+
+         //MaxID
+        public DataTable MaxDebit_Accounts(DateTime VoucherDate,DateTime VoucherDate2,string AccountID)
+        {
+            return ExecteRader(@"SELECT        ISNULL(SUM(dbo.JournalEntritsDetails.Debit), 0) AS Debit, ISNULL(SUM(dbo.JournalEntritsDetails.Credit), 0) AS Credit
+FROM            dbo.JournalEntritsDetails INNER JOIN
+                         dbo.JournalEntritsMain ON dbo.JournalEntritsDetails.VoucherID = dbo.JournalEntritsMain.VoucherID
+						  where VoucherDate>= @VoucherDate And VoucherDate<= @VoucherDate2 and AccountID=@AccountID ", CommandType.Text,
+                                        Parameter("@VoucherDate", SqlDbType.Date, VoucherDate),
+                                                 Parameter("@VoucherDate2", SqlDbType.Date, VoucherDate2),
+                                                          Parameter("@AccountID", SqlDbType.NVarChar, AccountID));
+
+        }
+
+
+
+        
+   //Details ID
+        public DataTable Search__AccountsMain(string AccountID)
+        {
+            return ExecteRader("select * from [dbo].[Accounts] where MainAccountId=@AccountID", CommandType.Text,
+            Parameter("@AccountID", SqlDbType.BigInt, AccountID));
+        }
+
+
+
+        public DateTime FirstDate()
+        {
+            DataTable dt = ExecteRader("SELECT TOP 1  VoucherDate FROM JournalEntritsMain", CommandType.Text);
+            DateTime date = DateTime.Now;
+            if(dt.Rows.Count != 0)
+            {
+                date =Convert.ToDateTime( dt.Rows[0][0].ToString());
+            }
+            return date;
+        }
+
+
+
+
+        // Insert
+        public void Insert_Accounts(long AccountID, string AccountName, int AccountType, int AccountLevel, long MainAccountID, int ClosingAccountID, int BalanceType, string Notes, DateTime DateAdded, string TypeAdd, Boolean ISConnected, string MainType, int UserAdd, Boolean Active)
+        {
+            Execute_SQL("insert into Accounts(AccountID ,AccountName ,AccountType ,AccountLevel ,MainAccountID ,ClosingAccountID ,BalanceType ,Notes ,DateAdded ,TypeAdd ,ISConnected,MainType ,UserAdd ,Active )Values (@AccountID ,@AccountName ,@AccountType ,@AccountLevel ,@MainAccountID ,@ClosingAccountID ,@BalanceType ,@Notes ,@DateAdded ,@TypeAdd ,@ISConnected,@MainType ,@UserAdd ,@Active )", CommandType.Text,
+            Parameter("@AccountID", SqlDbType.BigInt, AccountID),
+            Parameter("@AccountName", SqlDbType.NVarChar, AccountName),
+            Parameter("@AccountType", SqlDbType.SmallInt, AccountType),
+            Parameter("@AccountLevel", SqlDbType.SmallInt, AccountLevel),
+            Parameter("@MainAccountID", SqlDbType.BigInt, MainAccountID),
+            Parameter("@ClosingAccountID", SqlDbType.Int, ClosingAccountID),
+            Parameter("@BalanceType", SqlDbType.SmallInt, BalanceType),
+            Parameter("@Notes", SqlDbType.NText, Notes),
+            Parameter("@DateAdded", SqlDbType.DateTime, DateAdded),
+            Parameter("@TypeAdd", SqlDbType.NVarChar, TypeAdd),
+            Parameter("@ISConnected", SqlDbType.Bit, ISConnected),
+            Parameter("@MainType", SqlDbType.NVarChar, MainType),
+            Parameter("@UserAdd", SqlDbType.Int, UserAdd),
+            Parameter("@Active", SqlDbType.Bit, Active));
+        }
+
+
+        public void InsertAccountByOutForm(string mainAccountId, long AccountID, string AccountName, string Notes, string TypeAdd,Boolean Active, int AccountType=1)
+        {
+            DataTable dt_account = Details_Accounts(mainAccountId);
+           // string accountCode = AccountCode(dt_account.Rows[0]["AccountID"].ToString(), dt_account.Rows[0]["AccountID"].ToString());
+            Insert_Accounts(AccountID, AccountName, AccountType, int.Parse(dt_account.Rows[0]["AccountLevel"].ToString()), long.Parse(mainAccountId), int.Parse(dt_account.Rows[0]["ClosingAccountID"].ToString()), int.Parse(dt_account.Rows[0]["BalanceType"].ToString()), Notes, DateTime.Now, TypeAdd, true, dt_account.Rows[0]["MainType"].ToString(), Properties.Settings.Default.UserID, Active);
+        }
+
+
+
+        //Update
+        public void Update_Accounts(string AccountID, string AccountName, long MainAccountID, string Notes, Boolean Active)
+        {
+            Execute_SQL("Update Accounts Set AccountName=@AccountName ,MainAccountID=@MainAccountID ,Notes=@Notes ,Active=@Active  where AccountID=@AccountID", CommandType.Text,
+            Parameter("@AccountID", SqlDbType.BigInt, AccountID),
+            Parameter("@AccountName", SqlDbType.NVarChar, AccountName),
+            Parameter("@MainAccountID", SqlDbType.BigInt, MainAccountID),
+            Parameter("@Notes", SqlDbType.NText, Notes),
+            Parameter("@Active", SqlDbType.Bit, Active));
+        }
+
+
+
+
+
+        //Update
+        public void Update_Accounts(long AccountID, string AccountName, int AccountType, int AccountLevel, long MainAccountID, int ClosingAccountID, int BalanceType, string Notes, string TypeAdd, Boolean ISConnected, string MainType, Boolean Active)
+        {
+            Execute_SQL("Update Accounts Set AccountID=@AccountID ,AccountName=@AccountName ,AccountType=@AccountType ,AccountLevel=@AccountLevel ,MainAccountID=@MainAccountID ,ClosingAccountID=@ClosingAccountID ,BalanceType=@BalanceType ,Notes=@Notes,TypeAdd=@TypeAdd ,ISConnected=@ISConnected,MainType=@MainType ,Active=@Active  where AccountID=@AccountID", CommandType.Text,
+            Parameter("@AccountID", SqlDbType.BigInt, AccountID),
+            Parameter("@AccountName", SqlDbType.NVarChar, AccountName),
+            Parameter("@AccountType", SqlDbType.SmallInt, AccountType),
+            Parameter("@AccountLevel", SqlDbType.SmallInt, AccountLevel),
+            Parameter("@MainAccountID", SqlDbType.BigInt, MainAccountID),
+            Parameter("@ClosingAccountID", SqlDbType.Int, ClosingAccountID),
+            Parameter("@BalanceType", SqlDbType.SmallInt, BalanceType),
+            Parameter("@Notes", SqlDbType.NText, Notes),
+            Parameter("@TypeAdd", SqlDbType.NVarChar, TypeAdd),
+            Parameter("@ISConnected", SqlDbType.Bit, ISConnected),
+               Parameter("@MainType", SqlDbType.NVarChar, MainType),
+            Parameter("@Active", SqlDbType.Bit, Active));
+        }
+
+        //Delete
+        public void Delete_Accounts(long AccountID)
+        {
+            Execute_SQL("Delete  From Accounts where AccountID=@AccountID", CommandType.Text,
+            Parameter("@AccountID", SqlDbType.BigInt, AccountID));
+        }
+
+        //Details ID
+        public DataTable Details_Accounts(string AccountID)
+        {
+            return ExecteRader("Select *  from Accounts Where AccountID=@AccountID Order by AccountID", CommandType.Text,
+            Parameter("@AccountID", SqlDbType.BigInt, AccountID));
+        }
+
+        //Search 
+        public DataTable Search__Accounts(string Search)
+        {
+            return ExecteRader("Select *  from Accounts Where convert(nvarchar, AccountID) + AccountName like '%'+@Search+ '%' ", CommandType.Text,
+            Parameter("@Search", SqlDbType.NVarChar, Search));
+        }
+        //Details ID
+        public DataTable Search__Accounts(int AccountType , string Search)
+        {
+            return ExecteRader("Select *  from Accounts Where AccountType=@AccountType and convert(nvarchar,AccountID)+AccountName like '%'+@Search+ '%'", CommandType.Text,
+            Parameter("@AccountType", SqlDbType.SmallInt, AccountType),
+               Parameter("@Search", SqlDbType.NVarChar, Search));
+        }
+
+
+        private String AccountCode_MaxID(string MainAccountID)
+        {
+            return Execute_SQL(@"Select ISNULL(MAX(AccountID),0) from Accounts Where MainAccountID=@MainAccountID", CommandType.Text,
+                  Parameter("@MainAccountID", SqlDbType.NVarChar, MainAccountID));
+        }
+
+
+
+        public string AccountCode(string MainAccountID)
+        {
+
+            string COD__ = "";
+
+            //if (MainAccountID=="0")
+            //{
+            //    COD__ = AccountCode_MaxID(MainAccountID);
+            //}
+            //else
+            //{
+                string MAX = AccountCode_MaxID(MainAccountID);
+            if (MAX == "0")
+            {
+
+                COD__ = MainAccountID + "0" + Convert.ToString(1);
+
+            }
+            else if (MAX.EndsWith("99")&& MAX.Length==2)
+            {
+                string[] stringSeparators = new string[] { MainAccountID };
+                var s = MAX.Split(stringSeparators, StringSplitOptions.None);
+                long last = s[1].ToLong();
+                last += 1;
+                COD__ = Convert.ToString(MainAccountID + last);
+            }
+            else
+            {
+                COD__ = Convert.ToString(long.Parse(MAX) + 1);
+            }
+
+            //  }
+
+
+
+            return COD__;
+        }
+
+
+
+        //Details ID
+        public DataTable Account_Default(int Id=1)
+        {
+            return ExecteRader("Select *  from Account_Default Where Id=@Id", CommandType.Text,
+            Parameter("@Id", SqlDbType.Int, Id));
+        }
+
+
+
+
+        //Details ID
+        public DataTable Search_IncomStatment_Accounts(int AccountType, string AccountID)
+        {
+            return ExecteRader("Select *  from Accounts Where AccountType=@AccountType and AccountID=@AccountID ", CommandType.Text,
+            Parameter("@AccountID", SqlDbType.NVarChar, AccountID),
+               Parameter("@AccountType", SqlDbType.SmallInt, AccountType));
+        }
+
+
+
+        //Details ID
+        public DataTable Search_AccountMainType(int AccountType, int MainType)
+        {
+            return ExecteRader("Select *  from Accounts Where AccountType=@AccountType and MainType=@MainType", CommandType.Text,
+            Parameter("@AccountType", SqlDbType.SmallInt, AccountType),
+               Parameter("@MainType", SqlDbType.Int, MainType));
+        }
+         public DataTable Search_AccountMainType( int MainType)
+        {
+            return ExecteRader("Select *  from Accounts Where MainType=@MainType", CommandType.Text,
+           
+               Parameter("@MainType", SqlDbType.Int, MainType));
+        }
+
+
+
+        //Details ID
+        public Boolean Get_IsDeleteAccount(string AccountID)
+        {
+            DataTable dt= ExecteRader("Select AccountID  from JournalEntritsDetails Where AccountID=@AccountID", CommandType.Text,
+            Parameter("@AccountID", SqlDbType.BigInt, AccountID));
+
+            if (dt.Rows.Count == 0)
+            {
+                return false;
+            }
+            else
+            {
+                return true;
+            }
+         
+
+
+        }
+
+
+
+
+        // حذف الحسابات التي تحتها ابناء
+        public Boolean Get_IsHaveAccounts(string MainAccountID)
+        {
+             DataTable dt =  ExecteRader("Select AccountID ,MainAccountID  from Accounts Where MainAccountID=@MainAccountID", CommandType.Text,
+            Parameter("@MainAccountID", SqlDbType.BigInt, MainAccountID));
+
+
+            if (dt.Rows.Count == 0)
+            {
+                return false;
+            }
+            else
+            {
+                return true;
+            }
+
+        }
+
+
+
+
+
+
+
+    }
+}

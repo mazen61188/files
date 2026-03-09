@@ -1,0 +1,369 @@
+using System;
+using System.Data.SqlClient;
+using System.Text;
+using System.Windows.Forms;
+using System.Data;
+using System.Security.Cryptography;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using Control_System.PL;
+using System.Collections.Generic;
+using System.Drawing;
+
+
+class DataAccessLayer
+{
+    public DataAccessLayer()
+    {
+      
+        connSQLServer = new SqlConnection(Control_System.Properties.Settings.Default.Connection_String);
+    }
+
+    public enum ProgramType { Store, Resternt }
+
+    public enum language { Arbic, English, Hendie }
+
+    public static int Curntlanguage = (int)language.English;
+
+    public static int ProgramType_Int = (int)ProgramType.Store;
+    // ask 
+    // اسم المستخدم عند الدخول
+    public static String UserNameLogIn = "";
+
+    // اسم المستخدم عند الدخول
+    public static String Load_Bill = "NO";
+
+    public static string VersionNumber = "10.0";
+    public static string Version ="Control System V" + VersionNumber;
+    public static bool closeMainform = true;
+
+    public static string paukupautomatic = "close";
+    // الاضافة والتعديل والحذف
+    //public static string UserAddEdit = "3";
+
+
+    public static string lblMaintenance = "0";
+    
+
+
+    #region permation
+    //Sales
+    public static Boolean TypeUser = true;
+    public static Boolean CS_12 = true;
+    public static Boolean CS_13 = true;
+    //bay
+    public static Boolean CS_16 = true;
+    public static Boolean CS_17 = true;
+
+    // ربح الفاتورة
+    public static Boolean CS_44 = true;
+    #endregion
+
+
+    // ask for it ? 
+    public static Hoorof.clsHoorofArabic horof = new Hoorof.clsHoorofArabic();
+
+
+    public SqlConnection connSQLServer = new SqlConnection();
+    private SqlCommand cmd = new SqlCommand();
+    private SqlDataAdapter da = new SqlDataAdapter();
+    private DataTable dt;
+
+
+
+    //=======================================ExecuteReader ============================================
+    // الاستعلام بيرجع اكتر من جدول 
+    public DataSet ExecteRader_DataSet(String sql, System.Data.CommandType commandType, params SqlParameter[] param)
+    {
+        try
+        {
+            DataSet ds = new DataSet();
+            if (connSQLServer.State == ConnectionState.Closed) connSQLServer.Open();
+            cmd = new SqlCommand(sql, connSQLServer);
+            cmd.CommandType = commandType;
+            cmd.Parameters.AddRange(param);
+            da.SelectCommand = cmd;
+            da.Fill(ds);
+            return ds;
+        }
+        catch //(Exception ex)
+        {
+            //MessageBox.Show(ex.Message.ToString());
+            return null;
+        }
+        finally
+        {
+            if (connSQLServer.State == ConnectionState.Open) connSQLServer.Close();
+            cmd.Dispose();
+            //da.Dispose();
+        }
+    }
+    //=======================================ExecuteReader ============================================ 
+    // جدول واحد مش كذا جدول في بعض 
+    public DataTable ExecteRader(String sql, System.Data.CommandType commandType, params SqlParameter[] param)
+    {
+        try
+        {
+            dt = new DataTable();
+            if (connSQLServer.State == ConnectionState.Closed) connSQLServer.Open();
+            cmd = new SqlCommand(sql, connSQLServer);
+            cmd.CommandType = commandType;
+            cmd.Parameters.AddRange(param);
+            da = new SqlDataAdapter();
+            da.SelectCommand = cmd;
+            da.Fill(dt);
+            return dt;
+        }
+        catch //(Exception ex)
+        {
+            // MessageBox.Show(ex.Message.ToString());
+            return null;
+        }
+        finally
+        {
+            if (connSQLServer.State == ConnectionState.Open) connSQLServer.Close();
+            cmd.Dispose();
+            da.Dispose();
+        }
+    }
+    // نفس الفكرة and ask ? 
+    public DataTable ExecteRader2(String sql, System.Data.CommandType commandType, params SqlParameter[] param)
+    {
+        try
+        {
+            dt = new DataTable();
+            if (connSQLServer.State == ConnectionState.Closed) connSQLServer.Open();
+            cmd = new SqlCommand(sql, connSQLServer);
+            cmd.CommandType = commandType;
+            cmd.Parameters.AddRange(param);
+            da = new SqlDataAdapter();
+            da.SelectCommand = cmd;
+            da.Fill(dt);
+            return dt;
+        }
+        catch //(Exception ex)
+        {
+            // MessageBox.Show(ex.Message.ToString());
+            return null;
+        }
+        finally
+        {
+            if (connSQLServer.State == ConnectionState.Open) connSQLServer.Close();
+            cmd.Dispose();
+            da.Dispose();
+        }
+    }
+
+
+
+    //=======================================ExcuteNoneQuery ============================================                   
+    //Executes an SQL command and if the command returns a value it returns it, and if it does not return a value executes it as NonQuery , Meaning a smart function for complete execution
+
+    public string Execute_SQL(String sql, CommandType commandType, params SqlParameter[] param)
+    {
+
+
+
+        try
+        {
+
+
+
+            if (connSQLServer.State == ConnectionState.Closed) connSQLServer.Open();
+            cmd = new SqlCommand(sql, connSQLServer);
+            cmd.CommandType = commandType;
+            cmd.Parameters.AddRange(param);
+            string command = "";
+            try
+            {
+                //check if null
+                command= cmd.ExecuteScalar().ToString();
+
+            }
+            catch(Exception ex)
+            {
+                cmd = new SqlCommand(sql, connSQLServer);
+                cmd.CommandType = commandType;
+                //clear param befor add again or not add it
+                cmd.Parameters.AddRange(param);
+                cmd.ExecuteNonQuery();
+
+
+            }
+
+
+            return command;
+        }
+        catch(Exception ex)
+        {
+            //MessageBox.Show(ex.Message.ToString());
+            return null;
+        }
+        finally 
+        {
+            if (connSQLServer.State == ConnectionState.Open) connSQLServer.Close();
+            cmd.Dispose();
+        }
+
+    }
+
+
+
+    public void Execute_SQLx(String sql, CommandType commandType, params SqlParameter[] param)
+    {
+
+        try
+        {
+
+            if (connSQLServer.State == ConnectionState.Closed) connSQLServer.Open();
+            cmd = new SqlCommand(sql, connSQLServer);
+            cmd.CommandType = commandType;
+            cmd.Parameters.AddRange(param);
+             cmd.ExecuteNonQuery();
+            //  return cmd.ExecuteNonQuery().ToString();
+
+        }
+        catch 
+        { 
+        }
+        finally
+        {
+            if (connSQLServer.State == ConnectionState.Open) connSQLServer.Close();
+            cmd.Dispose();
+        }
+
+    }
+
+    //=======================================CreateParmeter ============================================                    
+    public SqlParameter Parameter(String name, SqlDbType type, object value)
+    {
+        SqlParameter parm = new SqlParameter();
+        parm.ParameterName = name;
+        parm.SqlDbType = type;
+        parm.Value = value == null ? DBNull.Value : value;
+        return parm;
+    }
+
+
+
+
+
+
+
+
+    #region"تحميل بيانات الشركة للطباعة "
+    //public static DataTable Dt_CombanyData = new DataTable();
+    //public static void Load_CombanyData()
+    //{
+    //    Dt_CombanyData.Clear();
+    //    SqlCommand cmd = new SqlCommand("select *  from CombanyData ", connSQLServer);
+    //    Openconn();
+    //    Dt_CombanyData.Load(cmd.ExecuteReader());
+    //    Closeconn();
+    //}
+
+    #endregion
+
+
+
+
+
+
+
+    //هل دي خاصة بإزرار النفجيشن ؟ 
+    public static void MoveLast(Form parentForm, DataTable dt)
+    {
+        parentForm.BindingContext[dt].Position = parentForm.BindingContext[dt].Count - 1;
+    }
+
+
+
+
+
+
+
+
+
+
+    #region "منع المستخدم من كتابة الحروف والرموز"
+    public static void UseNamberOnly(KeyPressEventArgs e)
+    {
+        if (!char.IsDigit(e.KeyChar) && e.KeyChar != 8 && e.KeyChar != Convert.ToChar("."))
+        {
+            e.Handled = true;
+        }
+    }
+    #endregion
+
+
+
+
+    public static void first(DataGridView DGV)
+    {
+        try
+        {
+           
+            DGV.CurrentCell = DGV.Rows[0].Cells[0];
+        }
+        catch { MessageBox.Show(" record not founded"); }
+    }
+
+    //===================================================================================
+    public static void next(DataGridView dataGridView1)
+    {
+        try
+        {                                              // ASK  علشان فيها اختلاف عن رد AI         
+            Int32 selectedRowCount = dataGridView1.Rows.GetRowCount(DataGridViewElementStates.Selected);
+
+            // index out of range on this line
+            dataGridView1.Rows[dataGridView1.SelectedRows[selectedRowCount].Index].Selected = true;
+
+            dataGridView1.FirstDisplayedScrollingRowIndex = selectedRowCount + 1;
+        }
+        catch //(Exception ex)
+        {
+            return;
+        }
+    }
+
+    //=================================================================================== 
+    // ASK نفس العيب 
+    public static void last(DataGridView DGV)
+    {
+        try
+        {
+            DGV.Rows[DGV.Rows.Count - 1].Selected = true;
+
+            //DGV.CurrentCell = DGV.Rows[(DGV.Rows.Count) - 1].Cells[0];
+        }
+        catch { MessageBox.Show(" record not founded"); }
+    }
+
+    //===================================================================================
+
+
+
+
+    public static void MainForm()
+    {
+        frmMain main = new frmMain();
+        var mss = main.Controls.OfType<ToolStrip>();
+        for (int i = 0; i < mss.ElementAt(0).Items.Count; i++)
+        {
+            mss.ElementAt(0).Items[i].Visible = false;
+        }
+       
+
+
+
+
+
+        Application.Run(main);
+    }
+
+
+
+
+}
+

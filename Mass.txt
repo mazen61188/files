@@ -1,0 +1,230 @@
+using System;
+using System.Windows.Forms;
+
+class Mass : DataAccessLayer
+{
+
+
+    public static void Saved()
+    {
+        if (Control_System.Properties.Settings.Default.Lang == "en-US")
+        {
+            MessageBox.Show("Saved successfully", "Save", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        else
+        {
+
+        MessageBox.Show("تمت عملية الحفظ بنجاح", "حفظ", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+    }
+
+    public static void Update()
+    {
+
+        if (Control_System.Properties.Settings.Default.Lang == "en-US")
+        {
+            MessageBox.Show("Update successfully", "Update", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        else
+        {
+
+            MessageBox.Show("تمت عملية التعديل بنجاح", "تعديل", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+
+       
+
+    }
+
+    
+ public static Boolean Updates()
+    {
+        Boolean SurDelete = false;
+
+        string titleMessage = "تأكد";
+        string Message = "سوف يتم التعديل  ! : هل تريد الاستمرار ؟";
+        if (Control_System.Properties.Settings.Default.Lang == "en-US")
+        {
+            titleMessage = "Confirm";
+            Message = "Are you sure to Update?";
+        }
+
+        if (MessageBox.Show(Message, titleMessage, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1) == DialogResult.Yes)
+        {
+            //MessageBox.Show(" تم الحذف بنجاح", "حذف", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            SurDelete = true;
+        }
+
+        return SurDelete;
+    }
+
+
+    public static Boolean Delete()
+    {
+        Boolean SurDelete = false;
+
+        string  titleMessage = "تأكد";
+        string  Message = "سوف يتم الحذف  ! : هل تريد الاستمرار ؟";
+        if (Control_System.Properties.Settings.Default.Lang == "en-US")
+        {
+            titleMessage = "Confirm";
+            Message = "Are you sure to delete?";
+        }
+
+        if (MessageBox.Show(Message, titleMessage, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1) == DialogResult.Yes)
+        {
+            //MessageBox.Show(" تم الحذف بنجاح", "حذف", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            SurDelete = true;
+        }
+
+        return SurDelete;
+    }
+
+
+    public static string NoPermaissions = "ليس لديك صلاحية ";
+    public static string NoSalesAgel = "ليس لديك صلاحية البيع بالاجل";
+
+
+
+
+    public static Boolean MessageWarning()
+    {
+        Boolean x = false;
+
+
+        if (MessageBox.Show(" Do you want to ignore data?", "Message", MessageBoxButtons.YesNo, MessageBoxIcon.Exclamation, MessageBoxDefaultButton.Button1) == DialogResult.Yes)
+        {
+            x = true;
+        }
+
+        return x;
+    }
+
+
+
+public static string MessageDate2 = "التاريخ المدخل اصغر من تاريخ اليوم هل تريد الاستمرار";
+
+    public static string ErrorMessageDate = " خطأ التاريخ المدخل اصغر من تاريخ اليوم  ";
+
+    public static string MessageName = "The name entered already exists";
+
+    public static string MessageNoEdit = "لا يمكنك تعديل هذا الحساب نهائي الا من قبل المطور";
+
+    public static string MessageNoDeleteAccount = "لا يمكنك حذف هذا الحساب نهائي الا من قبل المطور";
+
+    public static Boolean close_frm()
+    {
+        Boolean SurDelete = false;
+
+
+        string titleMessage = "تنبية";
+        string Message = "هل متأكد مـن الخـروج ؟";
+        if (Control_System.Properties.Settings.Default.Lang == "en-US")
+        {
+            titleMessage = "alert";
+            Message = "Are you sure to Exit?";
+        }
+
+
+        if (MessageBox.Show(Message, titleMessage, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1) == DialogResult.Yes)
+        {
+
+            SurDelete = true;
+
+        }
+
+        return SurDelete;
+
+    }
+
+
+    public static Boolean New_Conmfirm_frm()
+    {
+        Boolean SurDelete = false;
+
+        string titleMessage = "تنبية";
+        string Message = "لم يتم الحفظ  هل تريد الإلغاء";
+        if (Control_System.Properties.Settings.Default.Lang == "en-US")
+        {
+            titleMessage = "alert";
+            Message = "Not saved. Do you want to cancel?";
+        }
+
+
+        if (MessageBox.Show(Message, titleMessage, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1) == DialogResult.Yes)
+        {
+
+            SurDelete = true;
+
+        }
+
+        return SurDelete;
+
+    }
+
+
+
+    public static void NoDelete()
+    {
+        if (Control_System.Properties.Settings.Default.Lang == "en-US")
+        {
+            MessageBox.Show("You can not delete", " User", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        else
+        {
+
+        MessageBox.Show("لا يمكنك الحذف", " مستخدم", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+
+    }
+
+
+
+    public static void No_Fouind()
+    {
+        if (Control_System.Properties.Settings.Default.Lang == "en-US")
+        {
+            MessageBox.Show(string.Format("{0}\n {1} \n{2}\n", "The Product was not found", "  The product is not in the specified Store", "Error entering the name or barcode"), "Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        else
+        {
+
+            MessageBox.Show(string.Format("{0}\n {1} \n{2}\n", "لم يتم العثور علي الصنف المدخل", "  الصنف المدخل غير موجود في المخزن المحدد", "خطأ في ادخال اسم الصنف او الباركود"), "Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+
+
+
+    }
+
+
+
+    public static Boolean ChackDateOld(DateTimePicker D1)
+    {
+
+        DateTimePicker D2 = new DateTimePicker();
+        D2.Value = DateTime.Now.Date;
+
+        if (D1.Value.Date < D2.Value.Date)
+        {
+            return false;
+        }
+        else
+        {
+            return true;
+        }
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+}
+

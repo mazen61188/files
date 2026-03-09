@@ -1,0 +1,832 @@
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using RestSharp;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using TableDependency.SqlClient;
+
+namespace Control_System
+{
+    public class StaticData
+    {
+        public static int Pos { get; set; }
+        static string filespath = Application.StartupPath + @"/SettingFile";
+        public static DataTable Details_Bill_Setting { get; set; } = new DataTable();
+        public static DataTable DriversDt { get; set; } = new DataTable();
+        public static DataTable ShippingCompanyDt { get; set; } = new DataTable();
+        public static DataTable DeliveryAreaDt { get; set; } = new DataTable();
+        public static DataTable Banks_PaymentDt { get; set; } = new DataTable();
+        public static DataTable UsersDt { get; set; } = new DataTable();
+        public static DataTable CurrencyDt { get; set; } = new DataTable();
+        public static DataTable DelegatesDt { get; set; } = new DataTable();
+        public static DataTable Customer_Supplier_EmoloyeeDt { get; set; } = new DataTable();
+        public static DataTable CustomerDt { get; set; } = new DataTable();
+        
+        public static DataTable ShowHideDt { get; set; } = new DataTable();
+        // public static DataTable CustomersDt { get;  set; }
+        public static DataTable ProductDt { get; set; } = new DataTable("product", "product");
+        public static DataTable AccountsDt { get; set; } = new DataTable();
+        public static DataTable BranchesDt { get; set; } = new DataTable();
+        public static DataTable BranchesInfo { get; set; } = new DataTable();
+        public static DataTable OrderTmpDt { get; set; } = new DataTable();
+        public static int? Branch_Id { get; set; }
+        public static bool IsSuperUser { get; set; }
+        static DataAccessLayer dataAccessLayer = new DataAccessLayer();
+        static AsyncDataAccessLayer asyncdataAccessLayer = new AsyncDataAccessLayer();
+
+        public async static void FillTempData()
+        {
+            // await new Task(() =>
+            //{
+            Customers_cls Suppliers_cls = new Customers_cls();
+            CustomerDt = Suppliers_cls.Search_Customers("");
+             
+            Details_Bill_Setting =
+                    dataAccessLayer.ExecteRader("Select *  from Bill_Setting Where Id='1'", CommandType.Text);
+            DriversDt = dataAccessLayer.ExecteRader("select * from Drivers where IsActive =1", CommandType.Text);
+            ShippingCompanyDt = dataAccessLayer.ExecteRader("select * from ShippingCompany where IsActive =1", CommandType.Text);
+            DeliveryAreaDt = dataAccessLayer.ExecteRader("select * from DeliveryArea where IsActive =1", CommandType.Text);
+            if (DataAccessLayer.TypeUser == false)
+            {
+                Banks_PaymentDt = dataAccessLayer.ExecteRader(@"SELECT        dbo.Banks_Payment.AccountId, dbo.Banks_Payment.BankPymentName
+FROM            dbo.Banks_Payment INNER JOIN
+                         dbo.Banks_PaymentUsers ON dbo.Banks_Payment.Id = dbo.Banks_PaymentUsers.Banks_PaymentId
+where  (@UserId IS NULL OR   dbo.Banks_PaymentUsers.UserId = @UserId)
+GROUP BY dbo.Banks_Payment.AccountId, dbo.Banks_Payment.BankPymentName", CommandType.Text,
+        dataAccessLayer.Parameter("@UserId", SqlDbType.Int, Control_System.Properties.Settings.Default.UserID)); ;
+            }
+            else
+            {
+                Banks_PaymentDt = dataAccessLayer.ExecteRader(@"SELECT * from dbo.Banks_Payment where IsAvtive =1", CommandType.Text);
+            }
+
+            UsersDt = dataAccessLayer.ExecteRader("select * from Users where Status=1", CommandType.Text);
+            CurrencyDt = dataAccessLayer.ExecteRader("FillCurrency", CommandType.StoredProcedure);
+            DelegatesDt = dataAccessLayer.ExecteRader("FillDelegates", CommandType.StoredProcedure);
+            Customer_Supplier_EmoloyeeDt = dataAccessLayer.ExecteRader("select AccountID,AccountName from [dbo].[Accounts] where TypeAdd= 'Customer' or TypeAdd= 'Supplier' or TypeAdd= 'Employee'", CommandType.Text);
+            //});
+            //ShowHideDt = dataAccessLayer.ExecteRader("Select *  from BillShowAndHideRow Where OrderType=@OrderType", CommandType.Text);
+            //    string str = @"SELECT    ISNULL( sum(QtyConverter),0) Qty, OrderDetails.StoreID StoreID,   Prodecuts.ProdecutID, Prodecuts.ProdecutName, Prodecuts.FiestUnit, Prodecuts.FiestUnitOperating, Prodecuts.FiestUnitFactor, Prodecuts.FiestUnitBarcode, Prodecuts.FiestUnitPrice1, Prodecuts.FiestUnitPrice2, 
+            //                  Prodecuts.FiestUnitPrice3, Prodecuts.Vat, Prodecuts.VatType FROM Prodecuts left JOIN
+            //                  OrderDetails ON Prodecuts.ProdecutID = OrderDetails.ProdecutID
+            //where  Status='1'
+            //group by Prodecuts.ProdecutID, Prodecuts.ProdecutName, Prodecuts.FiestUnit, Prodecuts.FiestUnitOperating, Prodecuts.FiestUnitFactor, Prodecuts.FiestUnitBarcode, Prodecuts.FiestUnitPrice1, Prodecuts.FiestUnitPrice2, 
+            //                  Prodecuts.FiestUnitPrice3, Prodecuts.Vat, Prodecuts.VatType,ProdecutType,StoreID";
+
+            ProductDt = dataAccessLayer.ExecteRader("ProductWithBalance", CommandType.StoredProcedure);// asyncdataAccessLayer.ExecteRader(str, CommandType.Text);
+
+            AccountsDt = dataAccessLayer.ExecteRader("Select *  from Accounts where MainAccountID<>10202", CommandType.Text);
+
+
+            BranchesDt = await Task.Run(() => dataAccessLayer.ExecteRader("Select top 1 *  from Branches", CommandType.Text));
+            if (BranchesDt != null && BranchesDt.Rows.Count != 0)
+            { Branch_Id = BranchesDt.Rows[0][0].ToInt(); }
+
+            BranchesInfo = await FillDataFromServer("Branches");
+
+
+
+            //            OrderTmpDt = dataAccessLayer.ExecteRader(@"SELECT   top 200     dbo.Accounts.AccountName, dbo.Currency.CurrencyName, dbo.Users.EmpName, dbo.Orders.*
+            //FROM            dbo.Orders INNER JOIN
+            //                         dbo.Accounts ON dbo.Orders.AccountId = dbo.Accounts.AccountID INNER JOIN
+            //                         dbo.Currency ON dbo.Orders.CurrencyID = dbo.Currency.CurrencyID INNER JOIN
+            //                         dbo.Users ON dbo.Orders.UserAdd = dbo.Users.ID  order by Orders.OrderId desc", CommandType.Text);
+
+
+        }
+
+        public async static Task<bool> CheckServer()
+        {
+            //try
+            //{
+
+
+            try
+            {
+                var res = await StaticData.FillDataFromServer("Branches");
+                if (res != null)
+                {
+                    return true;
+                }
+                else
+                {
+                    return false;
+                }
+            }
+            catch (Exception EX)
+            {
+
+                return false;
+            }
+
+
+            //    IRestClient restClient = new RestClient();
+            //    restClient.BaseUrl = new Uri($"http://{ Properties.Settings.Default.ServiceHost}/api/Codes/IsServerRun");
+            //    RestRequest restRequest = new RestRequest(Method.GET);
+
+
+            //    //restClient.
+            //    IRestResponse restResponse = restClient.Execute(restRequest);
+            //    if (restResponse.StatusCode == System.Net.HttpStatusCode. NotFound)
+            //    {
+            //        return true;
+            //    }
+            //    else
+            //    {
+            //        return false;
+            //    }
+
+            //}
+            //catch (Exception)
+            //{
+
+            //    return false;
+            //}
+
+
+        }
+        public async static Task<bool> CheckConfornew()
+        {
+            //try
+            //{
+
+            try
+            {
+                //return true;
+
+                if (new DataAccessLayer().ExecteRader("select count(*) from branches", CommandType.Text).Rows[0][0].ToInt() == 0)
+                {
+                    return true;
+                }
+                var currentbranch = dataAccessLayer.ExecteRader("Select top 1 *  from Branches", CommandType.Text);
+            
+
+                if (Branch_Id != currentbranch.Rows[0]["Id"].ToInt() 
+                    && (new DataAccessLayer().ExecteRader("select count(*) from branches", CommandType.Text).Rows[0][0].ToInt()> 0))
+                    
+                {
+                    //string host = "http://www.google.com";
+                    //bool res = false;
+                    //Ping ping = new Ping();
+                    //try
+                    //{
+
+                    //    var hostName = new Uri(host).Host;
+
+                    //    PingReply result = ping.Send(hostName);
+                    //    res = (result.Status == IPStatus.Success);
+
+                    //}
+                    //catch { }
+                    var res = await StaticData.CheckServer();
+                    return res;
+                }
+                else if(Branch_Id == currentbranch.Rows[0]["Id"].ToInt())
+                {
+                    return true;
+                }
+                else if((new DataAccessLayer().ExecteRader("select count(*) from branches", CommandType.Text).Rows[0][0].ToInt() ==0))
+                {
+                    return true;
+                }
+                else
+                {
+                    return false;
+                }
+               
+            
+
+                if (Branch_Id != null)
+                {
+
+
+                    IRestClient restClient = new RestClient();
+                    restClient.BaseUrl = new Uri($"http://{ Properties.Settings.Default.ServiceHost}/api/Codes/checkcon");
+                    RestRequest restRequest = new RestRequest(Method.GET);
+
+
+
+                    if (currentbranch.Rows[0]["Id"].ToString() != Branch_Id.ToString())
+                    {
+                        //restClient.
+                        IRestResponse restResponse = await restClient.ExecuteAsync(restRequest);
+                        if (restResponse.StatusCode == System.Net.HttpStatusCode.OK)
+                        {
+
+                            return true;
+                        }
+                        else
+                        {
+                            return false;
+                        }
+                    }
+                    else
+                    {
+                        return true;
+                    }
+
+                }
+                else
+                {
+                    return false;
+                }
+            }
+            catch (Exception)
+            {
+
+                return false;
+            }
+        }
+        public async static Task<bool> CheckCon()
+        {
+            //try
+            //{
+
+            try
+            {
+                if (new DataAccessLayer().ExecteRader("select count(*) from branches", CommandType.Text).Rows[0][0].ToInt()==0)
+                {
+                    return true;
+                }
+                var currentbranch = dataAccessLayer.ExecteRader("Select top 1 *  from Branches", CommandType.Text);
+
+
+                if (Branch_Id != currentbranch.Rows[0]["Id"].ToInt()
+                    && (new DataAccessLayer().ExecteRader("select count(*) from branches", CommandType.Text).Rows[0][0].ToInt() > 0))
+                {
+                    string host = "http://www.google.com";
+                    bool res = false;
+                    Ping ping = new Ping();
+                    try
+                    {
+
+                        var hostName = new Uri(host).Host;
+
+                        PingReply result = ping.Send(hostName);
+                        res =  await StaticData.CheckServer();// (result.Status == IPStatus.Success);
+                        return res;
+                    }
+                    catch { return false; }
+                }
+                else if(Branch_Id == currentbranch.Rows[0]["Id"].ToInt()
+                    && (new DataAccessLayer().ExecteRader("select count(*) from branches", CommandType.Text).Rows[0][0].ToInt() > 0))
+                {
+                    string host = "http://www.google.com";
+                    bool res = false;
+                    Ping ping = new Ping();
+                    try
+                    {
+
+                        var hostName = new Uri(host).Host;
+
+                        PingReply result = ping.Send(hostName);
+                        res = await StaticData.CheckServer();// (result.Status == IPStatus.Success);
+                        return res;
+                    }
+                    catch { return false; }
+                }
+                else
+                {
+                    return true;
+                }
+                    //return true;
+                    if (Branch_Id != null&&(new DataAccessLayer().ExecteRader("select count(*) from branches", CommandType.Text).Rows.Count > 0))
+                {
+                    string host = "http://www.google.com";
+                    bool res = false;
+                    Ping ping = new Ping();
+                    try
+                    {
+
+                        var hostName = new Uri(host).Host;
+
+                        PingReply result = ping.Send(hostName);
+                        res = (result.Status == IPStatus.Success);
+                    }
+                    catch { }
+                    //await FillDataFromServer("branches");
+                    IRestClient restClient = new RestClient();
+                    restClient.BaseUrl = new Uri($"http://{ Properties.Settings.Default.ServiceHost}/api/Codes/checkcon");
+                    RestRequest restRequest = new RestRequest(Method.GET);
+
+
+
+
+                    //restClient.
+                    IRestResponse restResponse = await restClient.ExecuteAsync(restRequest);
+                    if (restResponse.StatusCode == System.Net.HttpStatusCode.OK)
+                    {
+
+                        return true;
+                    }
+                    else
+                    {
+                        return false;
+                    }
+                }
+                else
+                {
+                    return false;
+                }
+            }
+            catch (Exception)
+            {
+
+                return false;
+            }
+
+
+
+            //    IRestClient restClient = new RestClient();
+            //    restClient.BaseUrl = new Uri($"http://{ Properties.Settings.Default.ServiceHost}/api/Codes/IsServerRun");
+            //    RestRequest restRequest = new RestRequest(Method.GET);
+
+
+            //    //restClient.
+            //    IRestResponse restResponse = restClient.Execute(restRequest);
+            //    if (restResponse.StatusCode == System.Net.HttpStatusCode. NotFound)
+            //    {
+            //        return true;
+            //    }
+            //    else
+            //    {
+            //        return false;
+            //    }
+
+            //}
+            //catch (Exception)
+            //{
+
+            //    return false;
+            //}
+
+
+        }
+
+        public async static Task<bool> PostDataAsync(string sql, CommandType sqlCommand, SqlParameter[] sqlParameters)
+        {
+            try
+            {
+                string tbname = "";
+                ParamSend paramSend = new ParamSend();
+
+                List<SqlParameter> sqlParameters1 = new List<SqlParameter>();
+
+                //paramSend.paramaerts = new DataTable();
+                //paramSend.paramaerts.Columns.Add("paramname",typeof(string));
+                //paramSend.paramaerts.Columns.Add("paramtype", typeof(SqlDbType));
+                //paramSend.paramaerts.Columns.Add("paramval",typeof(object));
+                papaviewmodel pview = new papaviewmodel();
+                pview.param = new ParamSend();
+                var plist = new List<paramat>();
+                pview.paramaerts = new List<paramat>();
+                foreach (SqlParameter item in sqlParameters)
+                {
+                    pview.paramaerts.Add(new paramat() { name = item.ParameterName, val = item.Value, type = item.SqlDbType });
+                }
+                // paramSend.paramaerts = sqlParameters;
+                pview.param.sql = sql;
+                pview.param.sCommand = sqlCommand;
+                //JArray jArray = new JArray(paramSend.paramaerts);
+                IRestClient restClient = new RestClient();
+                restClient.BaseUrl = new Uri($"http://{ Properties.Settings.Default.ServiceHost}/api/Codes/ExecuteData");
+                RestRequest restRequest = new RestRequest(Method.POST);
+
+
+                var objserlized = JsonConvert.SerializeObject(pview);
+
+                restRequest.AddJsonBody(objserlized);
+                //restClient.
+                IRestResponse restResponse = await restClient.ExecuteAsync(restRequest);
+                if (restResponse.StatusCode == System.Net.HttpStatusCode.OK)
+                {
+                    return true;
+                }
+                else
+                {
+                    return false;
+                }
+
+            }
+            catch (Exception)
+            {
+
+                return false;
+            }
+
+
+        }
+
+        public async static Task<DataTable> GetDataAsync(string sql, CommandType sqlCommand, SqlParameter[] sqlParameters)
+        {
+            try
+            {
+                string tbname = "";
+                ParamSend paramSend = new ParamSend();
+
+                List<SqlParameter> sqlParameters1 = new List<SqlParameter>();
+
+                //paramSend.paramaerts = new DataTable();
+                //paramSend.paramaerts.Columns.Add("paramname",typeof(string));
+                //paramSend.paramaerts.Columns.Add("paramtype", typeof(SqlDbType));
+                //paramSend.paramaerts.Columns.Add("paramval",typeof(object));
+                papaviewmodel pview = new papaviewmodel();
+                pview.param = new ParamSend();
+                var plist = new List<paramat>();
+                pview.paramaerts = new List<paramat>();
+                foreach (SqlParameter item in sqlParameters)
+                {
+                    pview.paramaerts.Add(new paramat() { name = item.ParameterName, val = item.Value, type = item.SqlDbType });
+                }
+                // paramSend.paramaerts = sqlParameters;
+                pview.param.sql = sql;
+                pview.param.sCommand = sqlCommand;
+                //JArray jArray = new JArray(paramSend.paramaerts);
+                IRestClient restClient = new RestClient();
+                restClient.BaseUrl = new Uri($"http://{ Properties.Settings.Default.ServiceHost}/api/Codes/ExecuteSqlGetData");
+                RestRequest restRequest = new RestRequest(Method.POST);
+
+
+                var objserlized = JsonConvert.SerializeObject(pview);
+
+                restRequest.AddJsonBody(objserlized);
+                //restClient.
+                IRestResponse restResponse = await restClient.ExecuteAsync(restRequest);
+                if (restResponse.StatusCode == System.Net.HttpStatusCode.OK)
+                {
+                    var dt = JsonConvert.DeserializeObject<DataTable > (JsonConvert.SerializeObject( JObject.Parse( restResponse.Content)["data"]));
+                    return dt;
+                }
+                else
+                {
+                    return new DataTable();
+                }
+
+            }
+            catch (Exception)
+            {
+
+                return new DataTable();
+            }
+
+
+        }
+
+        public async static Task<bool> BeginAsync(string sql, CommandType sqlCommand, SqlParameter[] sqlParameters)
+        {
+            try
+            {
+                string tbname = "";
+                ParamSend paramSend = new ParamSend();
+
+                List<SqlParameter> sqlParameters1 = new List<SqlParameter>();
+
+                //paramSend.paramaerts = new DataTable();
+                //paramSend.paramaerts.Columns.Add("paramname",typeof(string));
+                //paramSend.paramaerts.Columns.Add("paramtype", typeof(SqlDbType));
+                //paramSend.paramaerts.Columns.Add("paramval",typeof(object));
+                papaviewmodel pview = new papaviewmodel();
+                pview.param = new ParamSend();
+                var plist = new List<paramat>();
+                pview.paramaerts = new List<paramat>();
+                foreach (SqlParameter item in sqlParameters)
+                {
+                    pview.paramaerts.Add(new paramat() { name = item.ParameterName, val = item.Value, type = item.SqlDbType });
+                }
+                // paramSend.paramaerts = sqlParameters;
+                pview.param.sql = sql;
+                pview.param.sCommand = sqlCommand;
+                //JArray jArray = new JArray(paramSend.paramaerts);
+                IRestClient restClient = new RestClient();
+                restClient.BaseUrl = new Uri($"http://{ Properties.Settings.Default.ServiceHost}/api/Codes/PostData");
+                RestRequest restRequest = new RestRequest(Method.POST);
+
+
+                var objserlized = JsonConvert.SerializeObject(pview);
+
+                restRequest.AddJsonBody(objserlized);
+                //restClient.
+                IRestResponse restResponse = await restClient.ExecuteAsync(restRequest);
+                if (restResponse.StatusCode == System.Net.HttpStatusCode.OK)
+                {
+                    return true;
+                }
+                else
+                {
+                    return false;
+                }
+
+            }
+            catch (Exception)
+            {
+
+                return false;
+            }
+
+
+        }
+
+        public static string ItemBalance(string productid, string storid)
+        {
+            try
+            {
+                var rows = StaticData.ProductDt.Select($"ProdecutID={productid} and (StoreID={storid} or StoreID=0)");
+                //if (rows.Count()!=0)
+                //{
+                return rows.ElementAt(0)["Qty"].ToString();
+                //}
+
+
+
+
+            }
+            catch (Exception)
+            {
+
+                return "0";
+            }
+
+
+        }
+        public static string AccountBalance(string accountid)
+        {
+            try
+            {
+                var rows = StaticData.AccountsDt.Select($"AccountID={accountid})");
+                //if (rows.Count()!=0)
+                //{
+                return rows.ElementAt(0)[0].ToString();
+                //}
+
+
+
+
+            }
+            catch (Exception)
+            {
+
+                return "0";
+            }
+
+
+        }
+        public  static DataTable FillDataFromServersync(string filename)
+        {
+            try
+            {
+                string tbname = "";
+                ParamSend paramSend = new ParamSend();
+
+
+
+                //JArray jArray = new JArray(paramSend.paramaerts);
+                IRestClient restClient = new RestClient();
+                restClient.BaseUrl = new Uri($"http://{ Properties.Settings.Default.ServiceHost}/api/Codes/FillData");
+                RestRequest restRequest = new RestRequest(Method.GET);
+
+
+                restRequest.AddQueryParameter("filename", filename);
+
+                //restClient.
+                IRestResponse restResponse =  restClient.Execute(restRequest);
+                if (restResponse.StatusCode == System.Net.HttpStatusCode.OK)
+                {
+                    var obj = JObject.Parse(restResponse.Content);
+                    return JsonConvert.DeserializeObject<DataTable>(obj["data"].ToString());
+                }
+                else
+                {
+                    return null;
+                }
+
+            }
+            catch (Exception)
+            {
+
+                return null;
+            }
+
+
+        }
+        public async static Task<DataTable> FillDataFromServer(string filename)
+        {
+            try
+            {
+                string tbname = "";
+                ParamSend paramSend = new ParamSend();
+
+
+
+                //JArray jArray = new JArray(paramSend.paramaerts);
+                IRestClient restClient = new RestClient();
+                restClient.BaseUrl = new Uri($"http://{ Properties.Settings.Default.ServiceHost}/api/Codes/FillData");
+                RestRequest restRequest = new RestRequest(Method.GET);
+
+
+                restRequest.AddQueryParameter("filename", filename);
+
+                //restClient.
+                IRestResponse restResponse = await restClient.ExecuteAsync(restRequest);
+                if (restResponse.StatusCode == System.Net.HttpStatusCode.OK)
+                {
+                    var obj = JObject.Parse(restResponse.Content);
+                    return JsonConvert.DeserializeObject<DataTable>(obj["data"].ToString());
+                }
+                else
+                {
+                    var dt = new DataAccessLayer().ExecteRader("select * from Branches", CommandType.Text);
+                    if (dt!=null && dt.Rows.Count>0)
+                    {
+                        return dt;
+                    }
+                    else
+                    {
+                        return null;
+                    }
+                   
+                }
+
+            }
+            catch (Exception)
+            {
+
+                var dt = new DataAccessLayer().ExecteRader("select * from Branches", CommandType.Text);
+                if (dt != null && dt.Rows.Count > 0)
+                {
+                    return dt;
+                }
+                else
+                {
+                    return null;
+                }
+            }
+
+
+        }
+
+        public async static Task<bool> CheckserverOnine(string filename)
+        {
+            try
+            {
+                string tbname = "";
+                ParamSend paramSend = new ParamSend();
+
+
+
+                //JArray jArray = new JArray(paramSend.paramaerts);
+                IRestClient restClient = new RestClient();
+                restClient.BaseUrl = new Uri($"http://{ Properties.Settings.Default.ServiceHost}/api/Codes/checkbranchcon");
+                RestRequest restRequest = new RestRequest(Method.GET);
+
+
+              
+
+                //restClient.
+                IRestResponse restResponse = await restClient.ExecuteAsync(restRequest);
+                if (restResponse.StatusCode == System.Net.HttpStatusCode.OK)
+                {
+                    return true;
+                }
+                else
+                {
+                    return false;
+                }
+
+            }
+            catch (Exception)
+            {
+
+                return false;
+            }
+
+
+        }
+
+        public static void Removefield(DataTable dt, string fieldname)
+        {
+            dt.Columns.Remove(fieldname);
+        }
+        public static void DataTableToXml(DataTable dt)
+        {
+            System.Data.DataSet dataSet = new System.Data.DataSet();
+            dataSet.Tables.Add(dt);
+            dataSet.WriteXml(Application.StartupPath + "/SettingFile/product.xml", XmlWriteMode.WriteSchema);
+        }
+        public static DataTable XmlToDataTable(string name)
+        {
+            System.Data.DataSet dataSet = new System.Data.DataSet();
+
+            dataSet.ReadXml(Application.StartupPath + "/SettingFile/product.xml");
+            return dataSet.Tables[name];
+        }
+        public static string ExecuteData(string sql)
+        {
+
+            string tbname = "";
+            if (sql.ToLower().StartsWith("insert into"))
+            {
+                tbname = sql.Split(' ')[2].Split('(')[0].Trim();
+            }
+            else if (sql.ToLower().StartsWith("update"))
+            {
+                tbname = sql.Split(' ')[1];
+            }
+            else if (sql.ToLower().StartsWith("delete"))
+            {
+                tbname = sql.Split(' ')[3];
+            }
+            return tbname;
+
+        }
+        public static string ProcType(string sql)
+        {
+
+            string tbname = "";
+            if (sql.ToLower().StartsWith("insert into"))
+            {
+                return "1";
+            }
+            else if (sql.ToLower().StartsWith("update"))
+            {
+                return "2";
+            }
+            else if (sql.ToLower().StartsWith("delete"))
+            {
+                return "3";
+            }
+            else
+            {
+                return "";
+            }
+
+
+        }
+        public static string GetKeys(string tbname)
+        {
+
+            DataAccessLayer dataAccessLayer = new DataAccessLayer();
+            List<DataTable> lst = new List<DataTable>();
+
+            string sqlstr = $@"SELECT
+ kcu.COLUMN_NAME   
+FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS AS tc
+INNER JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE AS kcu
+    ON kcu.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+WHERE tc.CONSTRAINT_TYPE = 'PRIMARY KEY'
+AND tc.TABLE_NAME = '{tbname}'";
+            var dt = dataAccessLayer.ExecteRader(sqlstr, CommandType.Text);
+            return dt.Rows[0][0].ToString();
+        }
+    }
+    public class ParamSend
+    {
+        public string sql { get; set; }
+        public List<SqlParameter> paramaerts { get; set; }
+        public CommandType sCommand { get; set; }
+    }
+    public class paramat
+    {
+        public string name { get; set; }
+        public SqlDbType type { get; set; }
+        public object val { get; set; }
+    }
+    public class papaviewmodel
+    {
+        public ParamSend param { get; set; }
+        public List<paramat> paramaerts { get; set; }
+
+    }
+    public class DependedcyName
+    {
+      
+        public int Id { get; set; }
+        public Int64 OrderId { get; set; }
+        public Int64 VoucherID { get; set; }
+        public int CustomerID { get; set; }
+        public int AccountID { get; set; }
+        public string CustomerName { get; set; }
+        public int ProdecutID { get; set; }
+        public string ProdecutName { get; set; }
+        public int SupplierID { get; set; }
+        public string SupplierName { get; set; }
+        public int EmployeeID { get; set; }
+        public string TableNm { get; set; }
+        public string Keyval { get; set; }
+        public string TransType { get; set; }
+        public string Branch_Id { get; set; }
+    }
+    public class Getpresigned
+    {
+        public string presignedUrl { get; set; }
+        public string url { get; set; }
+    }
+}
